@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { supabase } from "@/lib/supabase";
 
 type Status = "idea" | "en_evaluacion" | "priorizada" | "en_desarrollo" | "lanzada";
 
@@ -107,6 +108,7 @@ export default function FeatureForm() {
   const [values, setValues] = useState<FormValues>(initialValues);
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitState, setSubmitState] = useState<"idle" | "submitting" | "success">("idle");
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [lastResult, setLastResult] = useState<{ title: string; score: number } | null>(null);
 
   function handleChange<K extends keyof FormValues>(field: K, value: FormValues[K]) {
@@ -124,17 +126,40 @@ export default function FeatureForm() {
     }
 
     setSubmitState("submitting");
+    setSubmitError(null);
 
-    // Simula la futura llamada a Supabase para guardar la feature.
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    const { data, error } = await supabase
+      .from("features")
+      .insert({
+        title: values.title.trim(),
+        description: values.description.trim(),
+        category: values.category.trim(),
+        status: values.status,
+        reach: Number(values.reach),
+        impact: Number(values.impact),
+        confidence: Number(values.confidence),
+        effort: Number(values.effort),
+      })
+      .select("title, rice_score")
+      .single();
 
-    setLastResult({ title: values.title.trim(), score: calculateRiceScore(values) });
+    if (error) {
+      setSubmitError("No se pudo guardar la feature. Intenta de nuevo en unos segundos.");
+      setSubmitState("idle");
+      return;
+    }
+
+    setLastResult({
+      title: data?.title ?? values.title.trim(),
+      score: data?.rice_score ?? calculateRiceScore(values),
+    });
     setSubmitState("success");
   }
 
   function handleReset() {
     setValues(initialValues);
     setErrors({});
+    setSubmitError(null);
     setLastResult(null);
     setSubmitState("idle");
   }
@@ -319,6 +344,8 @@ export default function FeatureForm() {
             </div>
           </div>
         </div>
+
+        {submitError && <p className={errorClasses}>{submitError}</p>}
 
         <button
           type="submit"

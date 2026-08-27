@@ -1,5 +1,5 @@
 import Image from "next/image";
-import FeatureForm from "@/components/FeatureForm";
+import AppTabs from "@/components/AppTabs";
 
 export default function Home() {
   return (
@@ -17,10 +17,10 @@ export default function Home() {
           Priorizador de Features
         </h1>
         <p className="max-w-md text-zinc-600 dark:text-zinc-400">
-          Captura una idea y puntúala con RICE para empezar a priorizarla.
+          Captura una idea, puntúala con RICE y explora la matriz de impacto vs. esfuerzo.
         </p>
       </div>
-      <FeatureForm />
+      <AppTabs />
     </main>
   );
 }
